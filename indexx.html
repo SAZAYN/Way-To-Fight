@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Rajendra vs Birendra</title>
+<style>
+  body { margin:0; background:#222; font-family:Arial, sans-serif; overflow:hidden; color:white; text-align:center; }
+  #arena { position:relative; width:100%; height:100vh; background:#444 url('https://i.ibb.co/0nHqf3j/fight-bg.jpg') center/cover no-repeat; }
+  .fighter { position:absolute; bottom:80px; width:120px; height:160px; background-size:cover; transition:all 0.2s ease; }
+  #rajendra { left:40px; }
+  #birendra { right:40px; }
+  #controls { position:absolute; bottom:10px; left:0; width:100%; display:flex; justify-content:space-around; }
+  #controls button { padding:10px 20px; font-size:16px; border:none; border-radius:8px; cursor:pointer; }
+  #scoreboard { position:absolute; top:10px; left:50%; transform:translateX(-50%); font-size:20px; font-weight:bold; background:rgba(0,0,0,0.5); padding:4px 12px; border-radius:10px; }
+  #timer { position:absolute; top:10px; right:50%; transform:translateX(50%); font-size:22px; font-weight:bold; background:rgba(0,0,0,0.5); padding:4px 12px; border-radius:10px; }
+  #status { position:absolute; top:50px; left:50%; transform:translateX(-50%); font-size:20px; font-weight:bold; text-shadow:2px 2px black; }
+  #chooseScreen, #startScreen { position:absolute; top:0; left:0; width:100%; height:100%; background:black; color:white; display:flex; flex-direction:column; justify-content:center; align-items:center; z-index:10; }
+  #chooseScreen button, #startScreen button { padding:12px 25px; margin:10px; font-size:18px; border:none; border-radius:10px; background:gold; cursor:pointer; }
+  #musicBtn { position:absolute; top:10px; right:10px; background:rgba(0,0,0,0.6); color:white; border:none; padding:8px 12px; border-radius:8px; cursor:pointer; font-size:16px; }
+
+  /* Health Bars */
+  .healthBarContainer { position:absolute; top:0; width:200px; height:20px; background:#555; border:2px solid white; border-radius:5px; }
+  #rajHealth { left:20px; }
+  #birHealth { right:20px; }
+  .healthBar { height:100%; width:100%; background:limegreen; border-radius:3px; transition:width 0.3s; }
+</style>
+</head>
+<body>
+<div id="arena">
+  <div id="scoreboard">Rajendra ⚔️: 0 | Birendra ⚔️: 0</div>
+  <div id="timer">⏱ 60</div>
+  <button id="musicBtn" onclick="toggleMusic()">🎵 Mute</button>
+  <div id="status">Choose Your Fighter!</div>
+  <div id="rajendra" class="fighter"></div>
+  <div id="birendra" class="fighter"></div>
+  <div id="controls" style="display:none;">
+    <button onclick="move(-20)">⬅️ Back</button>
+    <button onclick="move(20)">➡️ Forward</button>
+    <button onclick="punch()">👊 Punch</button>
+    <button onclick="kick()">🦵 Kick</button>
+    <button onclick="jump()">🕴 Jump</button>
+  </div>
+
+  <!-- Health Bars -->
+  <div id="rajHealth" class="healthBarContainer">
+    <div id="rajHealthBar" class="healthBar"></div>
+  </div>
+  <div id="birHealth" class="healthBarContainer">
+    <div id="birHealthBar" class="healthBar"></div>
+  </div>
+</div>
+
+<!-- Start Screen -->
+<div id="startScreen">
+  <h1>🔥 Rajendra vs Birendra 🔥</h1>
+  <button onclick="startGame()">Start Game</button>
+</div>
+
+<!-- Choose Fighter -->
+<div id="chooseScreen" style="display:none;">
+  <h2>Choose Your Fighter</h2>
+  <button onclick="choosePlayer('raj')">Play as Rajendra</button>
+  <button onclick="choosePlayer('bir')">Play as Birendra</button>
+</div>
+
+<!-- Free Background Music -->
+<audio id="battleMusic" src="https://www.soundhelix.com/examples/mp3/SoundHelix-Song-2.mp3" loop></audio>
+
+<script>
+const raj = document.getElementById("rajendra");
+const bir = document.getElementById("birendra");
+const scoreboard = document.getElementById("scoreboard");
+const statusBox = document.getElementById("status");
+const chooseScreen = document.getElementById("chooseScreen");
+const startScreen = document.getElementById("startScreen");
+const controls = document.getElementById("controls");
+const battleMusic = document.getElementById("battleMusic");
+const musicBtn = document.getElementById("musicBtn");
+const rajHealthBar = document.getElementById("rajHealthBar");
+const birHealthBar = document.getElementById("birHealthBar");
+const timerDisplay = document.getElementById("timer");
+
+let player="raj", cpu="bir";
+let rajX=40, birX=window.innerWidth-160;
+let scoreRaj=0, scoreBir=0;
+let roundWinsRaj=0, roundWinsBir=0;
+let musicPlaying = true;
+let healthRaj=100, healthBir=100;
+let timer=60, timerInterval;
+
+// Fighter sprites (replace with your PNGs)
+const sprites = {
+  raj: { idle: "knight.png", punch: "knight_punch.png" },
+  bir: { idle: "ninja.png", punch: "ninja_punch.png" }
+};
+
+function startGame(){
+  startScreen.style.display="none";
+  chooseScreen.style.display="flex";
+}
+
+function choosePlayer(chosen){
+  if(chosen==="raj"){ player="raj"; cpu="bir"; }
+  else { player="bir"; cpu="raj"; }
+  chooseScreen.style.display="none";
+  controls.style.display="flex";
+  raj.style.backgroundImage=`url(${sprites.raj.idle})`;
+  bir.style.backgroundImage=`url(${sprites.bir.idle})`;
+  battleMusic.play();
+  roundWinsRaj=0; roundWinsBir=0;
+  resetRound();
+  statusBox.textContent="Round 1 - Fight!";
+}
+
+function move(dx){
+  if(player==="raj"){ rajX+=dx; raj.style.left=rajX+"px"; }
+  else { birX-=dx; bir.style.right=(window.innerWidth-birX-100)+"px"; }
+}
+
+function punch(){
+  if(player==="raj"){ raj.style.backgroundImage=`url(${sprites.raj.punch})`; damage("bir",10); }
+  else { bir.style.backgroundImage=`url(${sprites.bir.punch})`; damage("raj",10); }
+  setTimeout(()=>{ 
+    if(player==="raj"){ raj.style.backgroundImage=`url(${sprites.raj.idle})`; }
+    else { bir.style.backgroundImage=`url(${sprites.bir.idle})`; }
+  },400);
+}
+
+function kick(){ 
+  statusBox.textContent="Kick!";
+  if(player==="raj"){ damage("bir",15); }
+  else { damage("raj",15); }
+  setTimeout(()=>statusBox.textContent="Fight!",500);
+}
+
+function jump(){ 
+  let el=player==="raj"?raj:bir; 
+  el.style.bottom="150px"; 
+  setTimeout(()=>{ el.style.bottom="80px"; },600); 
+}
+
+function damage(target, amount){
+  if(target==="raj"){ healthRaj=Math.max(0,healthRaj-amount); updateHealth("raj"); if(healthRaj<=0) roundEnd("Birendra"); }
+  else { healthBir=Math.max(0,healthBir-amount); updateHealth("bir"); if(healthBir<=0) roundEnd("Rajendra"); }
+}
+
+function updateHealth(fighter){
+  let hp = fighter==="raj"?healthRaj:healthBir;
+  let bar = fighter==="raj"?rajHealthBar:birHealthBar;
+  bar.style.width = hp+"%";
+  if(hp>60) bar.style.background="limegreen";
+  else if(hp>30) bar.style.background="yellow";
+  else bar.style.background="red";
+}
+
+function resetHealth(){
+  healthRaj=100; healthBir=100;
+  updateHealth("raj"); updateHealth("bir");
+}
+
+function resetTimer(){
+  clearInterval(timerInterval);
+  timer=60;
+  timerDisplay.textContent="⏱ "+timer;
+  timerInterval=setInterval(()=>{
+    timer--;
+    timerDisplay.textContent="⏱ "+timer;
+    if(timer<=0){ 
+      clearInterval(timerInterval); 
+      roundDraw(); 
+    }
+  },1000);
+}
+
+function resetRound(){
+  resetHealth();
+  resetTimer();
+  rajX=40; birX=window.innerWidth-160;
+  raj.style.left=rajX+"px";
+  bir.style.right="40px";
+}
+
+function roundEnd(winner){
+  clearInterval(timerInterval);
+  statusBox.textContent = winner+" Wins the Round!";
+  if(winner==="Rajendra") roundWinsRaj++; else roundWinsBir++;
+  
+  // Check for champion
+  if(roundWinsRaj===2 || roundWinsBir===2){
+    declareChampion();
+  } else {
+    setTimeout(()=>{
+      resetRound();
+      statusBox.textContent=`Next Round - Fight! (Rajendra ${roundWinsRaj} | Birendra ${roundWinsBir})`;
+    },2000);
+  }
+}
+
+function roundDraw(){
+  statusBox.textContent="⏱ Time Up! Round is a Draw!";
+  setTimeout(()=>{
+    resetRound();
+    statusBox.textContent=`Next Round - Fight! (Rajendra ${roundWinsRaj} | Birendra ${roundWinsBir})`;
+  },2000);
+}
+
+function declareChampion(){
+  let champ = roundWinsRaj===2 ? "Rajendra" : "Birendra";
+  statusBox.textContent= champ+" is the Champion 🏆!";
+  controls.style.display="none";
+  if(champ==="Rajendra") scoreRaj++; else scoreBir++;
+  scoreboard.textContent=`Rajendra ⚔️: ${scoreRaj} | Birendra ⚔️: ${scoreBir}`;
+  setTimeout(()=>{ startScreen.style.display="flex"; },3000);
+}
+
+function toggleMusic(){
+  if(musicPlaying){
+    battleMusic.pause();
+    musicBtn.textContent="🎵 Unmute";
+  } else {
+    battleMusic.play();
+    musicBtn.textContent="🎵 Mute";
+  }
+  musicPlaying = !musicPlaying;
+}
+</script>
+</body>
+</html>

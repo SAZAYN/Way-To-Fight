@@ -1,0 +1,21 @@
+{
+  "name": "Rajendra vs Birendra",
+  "short_name": "FightGame",
+  "start_url": "index.html",
+  "display": "standalone",
+  "background_color": "#222222",
+  "theme_color": "#000000",
+  "orientation": "portrait",
+  "icons": [
+    {
+      "src": "knight.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "ninja.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}
